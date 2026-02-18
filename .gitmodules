@@ -37,3 +37,9 @@
 [submodule "pack/vendor/start/neoscroll.nvim"]
 	path = pack/vendor/start/neoscroll.nvim
 	url = https://github.com/karb94/neoscroll.nvim.git
+[submodule "pack/vendor/start/indent-blankline.nvim"]
+	path = pack/vendor/start/indent-blankline.nvim
+	url = https://github.com/lukas-reineke/indent-blankline.nvim.git
+[submodule "pack/vendor/start/aerial.nvim"]
+	path = pack/vendor/start/aerial.nvim
+	url = https://github.com/stevearc/aerial.nvim.git

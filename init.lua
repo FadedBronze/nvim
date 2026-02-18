@@ -1,10 +1,10 @@
 -- colorscheme
 require("catppuccin").setup({
-  flavour = "mocha",
-  transparent_background = true,
-  integrations = {
-      treesitter = true,
-  },
+    flavour = "mocha",
+    transparent_background = true,
+    integrations = {
+        treesitter = true,
+    },
 });
 
 vim.cmd.colorscheme "catppuccin";
@@ -12,10 +12,12 @@ vim.cmd.colorscheme "catppuccin";
 -- disable netrw banner
 vim.cmd.let "g:netrw_banner = 0";
 
+local tabwidth = 4
+
 -- tabs
-vim.opt.tabstop = 2;
-vim.opt.softtabstop = 2;
-vim.opt.shiftwidth = 2;
+vim.opt.tabstop = tabwidth;
+vim.opt.softtabstop = tabwidth;
+vim.opt.shiftwidth = tabwidth;
 vim.opt.expandtab = true;
 vim.opt.autoindent = true;
 vim.opt.smartindent = true;
@@ -37,49 +39,61 @@ local lsp_config = require("lspconfig");
 lsp_config.lua_ls.setup{};
 lsp_config.zls.setup{};
 lsp_config.glsl_analyzer.setup{};
+lsp_config.gopls.setup{};
+lsp_config.ols.setup{};
+lsp_config.rust_analyzer.setup{};
 
 -- lua
 ---@diagnostic disable-next-line: missing-fields
 require("lazydev").setup{
-  ft = "lua",
-  opts = {
-    library = {
-      { path = "${3rd}/luv/library", words = { "vim%.uv" } },
-    }
-  },
+    ft = "lua",
+    opts = {
+        library = {
+            { path = "${3rd}/luv/library", words = { "vim%.uv" } },
+        }
+    },
 };
 
 vim.api.nvim_set_keymap("n", "gd", "<cmd>lua vim.lsp.buf.definition()<CR>", { noremap = true, silent = true })
 
 -- glsl - hack but nessisary rn
 vim.api.nvim_create_autocmd({ "BufRead", "BufNewFile" }, {
-  pattern = { "*.frag", "*.glsl", "*.vert", "*.geom", "*.comp", "*.tese", "*.tesc" },
-  callback = function()
-    vim.cmd("set filetype=glsl")
-    vim.cmd("TSEnable highlight")
-  end,
+    pattern = { "*.frag", "*.glsl", "*.vert", "*.geom", "*.comp", "*.tese", "*.tesc" },
+    callback = function()
+        vim.cmd("set filetype=glsl")
+        vim.cmd("TSEnable highlight")
+    end,
+})
+
+-- odin - hack
+vim.api.nvim_create_autocmd({ "BufRead", "BufNewFile" }, {
+    pattern = { "*.odin" },
+    callback = function()
+        vim.cmd("set filetype=odin")
+        vim.cmd("TSEnable highlight")
+    end,
 })
 
 local blink = require("blink.cmp");
 
 -- cmp
 blink.setup{
-  fuzzy = {
-    implementation = 'prefer_rust',
-    prebuilt_binaries = {
-      download = true,
+    fuzzy = {
+        implementation = 'prefer_rust',
+        prebuilt_binaries = {
+            download = true,
+        },
     },
-  },
-  sources = {
-    default = { "lazydev", "lsp", "path", "snippets", "buffer" },
-    providers = {
-      lazydev = {
-        name = "lazydev",
-        module = "lazydev.integrations.blink",
-        score_offset = 100,
-      },
-    },
-  }
+    sources = {
+        default = { "lazydev", "lsp", "path", "snippets", "buffer" },
+        providers = {
+            lazydev = {
+                name = "lazydev",
+                module = "lazydev.integrations.blink",
+                score_offset = 100,
+            },
+        },
+    }
 }
 
 -- telescope
@@ -100,25 +114,25 @@ vim.keymap.set('n', '<leader>sc', builtin.git_commits, { desc = '[ ] Find existi
 require("render-markdown").setup({});
 
 function get_real_buffers()
-  local real_bufs = {}
-  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-    if vim.api.nvim_buf_is_loaded(buf)
-      and vim.bo[buf].buftype == ""
-      and vim.fn.bufname(buf) ~= "" then
-      table.insert(real_bufs, buf)
+    local real_bufs = {}
+    for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+        if vim.api.nvim_buf_is_loaded(buf)
+            and vim.bo[buf].buftype == ""
+            and vim.fn.bufname(buf) ~= "" then
+            table.insert(real_bufs, buf)
+        end
     end
-  end
-  return real_bufs
+    return real_bufs
 end
 
 function SelectRealBuffer(n)
-  local bufs = get_real_buffers()
-  n = tonumber(n)
-  if bufs[n] then
-    vim.api.nvim_set_current_buf(bufs[n])
-  else
-    print("no buffer at index " .. n)
-  end
+    local bufs = get_real_buffers()
+    n = tonumber(n)
+    if bufs[n] then
+        vim.api.nvim_set_current_buf(bufs[n])
+    else
+        print("no buffer at index " .. n)
+    end
 end
 
 vim.keymap.set('n', '<Leader>1', function () SelectRealBuffer(1) end);
@@ -133,11 +147,39 @@ vim.keymap.set('n', '<Leader>mav', function () require("supermaven-nvim").setup(
 local neoscroll = require("neoscroll")
 
 neoscroll.setup({
-  mappings = { "<C-u>", "<C-d>", "zz" },
-  easing_function = "quartic",
+    mappings = { "<C-u>", "<C-d>", "zz" },
+    easing_function = "quartic",
 });
 
 vim.keymap.set('n', 'L', "L:lua require('neoscroll').zz({ half_win_duration = 250 })<CR>");
 vim.keymap.set('n', 'H', "H:lua require('neoscroll').zz({ half_win_duration = 250 })<CR>");
 
 vim.o.statusline = "%f:%{FugitiveHead()} %m %= %l:%c"
+
+require("nvim-treesitter.configs").setup{
+    ensure_installed = { "odin" },
+    highlight = {
+        enabled = true
+    }
+}
+
+require("ibl").setup({
+    scope = {
+        enabled = false,
+        show_end = false,
+        show_start = false,
+        show_exact_scope = false,
+    },
+})
+
+require("aerial").setup({
+  -- optionally use on_attach to set keymaps when aerial has attached to a buffer
+  on_attach = function(bufnr)
+    -- Jump forwards/backwards with '{' and '}'
+    vim.keymap.set("n", "{", "<cmd>AerialPrev<CR>", { buffer = bufnr })
+    vim.keymap.set("n", "}", "<cmd>AerialNext<CR>", { buffer = bufnr })
+  end,
+})
+
+-- You probably also want to set a keymap to toggle aerial
+vim.keymap.set("n", "<leader>a", "<cmd>AerialToggle!<CR>")
