@@ -42,6 +42,7 @@ lsp_config.glsl_analyzer.setup{};
 lsp_config.gopls.setup{};
 lsp_config.ols.setup{};
 lsp_config.rust_analyzer.setup{};
+lsp_config.clangd.setup{};
 
 -- lua
 ---@diagnostic disable-next-line: missing-fields
@@ -78,10 +79,11 @@ local blink = require("blink.cmp");
 
 -- cmp
 blink.setup{
+    build = "cargo build --release",
     fuzzy = {
         implementation = 'prefer_rust',
         prebuilt_binaries = {
-            download = true,
+            --download = true,
         },
     },
     sources = {

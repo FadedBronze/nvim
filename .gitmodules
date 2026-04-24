@@ -43,3 +43,6 @@
 [submodule "pack/vendor/start/aerial.nvim"]
 	path = pack/vendor/start/aerial.nvim
 	url = https://github.com/stevearc/aerial.nvim.git
+[submodule "pack/vendor/start/plenary.nvim"]
+	path = pack/vendor/start/plenary.nvim
+	url = https://github.com/nvim-lua/plenary.nvim.git
