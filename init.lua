@@ -104,7 +104,6 @@ local blink = require("blink.cmp");
 
 -- cmp
 blink.setup{
-    build = "cargo build --release",
     fuzzy = {
         implementation = 'prefer_rust',
         prebuilt_binaries = {
