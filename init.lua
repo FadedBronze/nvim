@@ -1,3 +1,12 @@
+----------------------------------------------------------------
+--    _   ___     _____ __  __    ____ ___  _   _ _____ ___ ____ 
+--   | \ | \ \   / /_ _|  \/  |  / ___/ _ \| \ | |  ___|_ _/ ___|
+--   |  \| |\ \ / / | || |\/| | | |  | | | |  \| | |_   | | |  _ 
+--   | |\  | \ V /  | || |  | | | |__| |_| | |\  |  _|  | | |_| |
+--   |_| \_|  \_/  |___|_|  |_|  \____\___/|_| \_|_|   |___\____|
+--   yay! 
+--------------------------- PACKAGES ---------------------------
+
 vim.pack.add({
     { src = "https://github.com/tpope/vim-fugitive" },
     { src = "https://github.com/catppuccin/nvim.git" },
@@ -26,12 +35,13 @@ vim.pack.add({
     { src = 'https://github.com/lukas-reineke/indent-blankline.nvim' },
 })
 
+--------------------------- NATIVE VIM CONFIG ---------------------------
+
 -- disable netrw banner
 vim.cmd.let "g:netrw_banner = 0";
 
-local tabwidth = 4
-
 -- tabs
+local tabwidth = 4
 vim.opt.tabstop = tabwidth;
 vim.opt.softtabstop = tabwidth;
 vim.opt.shiftwidth = tabwidth;
@@ -42,25 +52,18 @@ vim.opt.smartindent = true;
 vim.opt.number = true;
 vim.opt.relativenumber = true;
 
+
 -- leader key
 vim.g.mapleader = " ";
 
 -- copy paste
 vim.keymap.set('n', '<leader>y', ':let @+ = @"<CR>', { noremap = true });
 
-local hooks = require "ibl.hooks"
+-- status line
+vim.o.statusline = "%f:%{FugitiveHead()} %m %= %l:%c"
 
-hooks.register(hooks.type.HIGHLIGHT_SETUP, function()
-    vim.api.nvim_set_hl(0, "IblScope", { fg = "#ffffff" })
-end)
+--------------------------- LSP AND COMPLETION CONFIG ---------------------------
 
-require("ibl").setup({
-    scope = {
-        enabled = false,
-    }
-})
-
--- lsp
 require("mason").setup();
 require("mason-lspconfig").setup();
 
@@ -79,6 +82,7 @@ vim.lsp.config('lua_ls', {
     }
 });
 
+-- initialize lsps
 vim.lsp.config('zls', {});
 vim.lsp.config('glsl_analyzer', {});
 vim.lsp.config('gopls', {});
@@ -119,7 +123,7 @@ require("lazydev").setup{
 
 vim.api.nvim_set_keymap("n", "gd", "<cmd>lua vim.lsp.buf.definition()<CR>", { noremap = true, silent = true })
 
--- glsl - hack but nessisary rn
+-- glsl - hack
 vim.api.nvim_create_autocmd({ "BufRead", "BufNewFile" }, {
     pattern = { "*.frag", "*.glsl", "*.vert", "*.geom", "*.comp", "*.tese", "*.tesc" },
     callback = function()
@@ -150,7 +154,10 @@ blink.setup{
     }
 }
 
--- telescope
+--------------------------- NAVIGATION CONFIG ---------------------------
+
+---- telescope
+
 require('telescope').setup{};
 
 local builtin = require 'telescope.builtin'
@@ -164,39 +171,18 @@ vim.keymap.set('n', '<leader>ss', builtin.git_status, { desc = '[ ] Find existin
 vim.keymap.set('n', '<leader>sb', builtin.git_branches, { desc = '[ ] Find existing buffers' })
 vim.keymap.set('n', '<leader>sc', builtin.git_commits, { desc = '[ ] Find existing buffers' })
 
--- markdown
-require("render-markdown").setup({});
+require("aerial").setup({
+    -- optionally use on_attach to set keymaps when aerial has attached to a buffer
+    on_attach = function(bufnr)
+        -- Jump forwards/backwards with '{' and '}'
+        vim.keymap.set("n", "{", "<cmd>AerialPrev<CR>", { buffer = bufnr })
+        vim.keymap.set("n", "}", "<cmd>AerialNext<CR>", { buffer = bufnr })
+    end,
+})
 
-function get_real_buffers()
-    local real_bufs = {}
-    for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-        if vim.api.nvim_buf_is_loaded(buf)
-            and vim.bo[buf].buftype == ""
-            and vim.fn.bufname(buf) ~= "" then
-            table.insert(real_bufs, buf)
-        end
-    end
-    return real_bufs
-end
+vim.keymap.set("n", "<leader>a", "<cmd>AerialToggle!<CR>")
 
-function SelectRealBuffer(n)
-    local bufs = get_real_buffers()
-    n = tonumber(n)
-    if bufs[n] then
-        vim.api.nvim_set_current_buf(bufs[n])
-    else
-        print("no buffer at index " .. n)
-    end
-end
-
-vim.keymap.set('n', '<Leader>1', function () SelectRealBuffer(1) end);
-vim.keymap.set('n', '<Leader>2', function () SelectRealBuffer(2) end);
-vim.keymap.set('n', '<Leader>3', function () SelectRealBuffer(3) end);
-vim.keymap.set('n', '<Leader>4', function () SelectRealBuffer(4) end);
-vim.keymap.set('n', '<Leader>5', function () SelectRealBuffer(5) end);
-vim.keymap.set('n', '<Leader>x', ":w<CR>:bd<CR>");
-
-vim.keymap.set('n', '<Leader>mav', function () require("supermaven-nvim").setup({}) end);
+---- smooth scrolling
 
 local neoscroll = require("neoscroll")
 
@@ -208,62 +194,12 @@ neoscroll.setup({
 vim.keymap.set('n', 'L', "L:lua require('neoscroll').zz({ half_win_duration = 250 })<CR>");
 vim.keymap.set('n', 'H', "H:lua require('neoscroll').zz({ half_win_duration = 250 })<CR>");
 
-vim.o.statusline = "%f:%{FugitiveHead()} %m %= %l:%c"
-
-
-require("aerial").setup({
-    -- optionally use on_attach to set keymaps when aerial has attached to a buffer
-    on_attach = function(bufnr)
-        -- Jump forwards/backwards with '{' and '}'
-        vim.keymap.set("n", "{", "<cmd>AerialPrev<CR>", { buffer = bufnr })
-        vim.keymap.set("n", "}", "<cmd>AerialNext<CR>", { buffer = bufnr })
-    end,
-})
-
--- You probably also want to set a keymap to toggle aerial
-vim.keymap.set("n", "<leader>a", "<cmd>AerialToggle!<CR>")
-
--- copy line number
-vim.keymap.set("n", "<leader>cl", function()
-    local path = vim.fn.expand("%:p")
-    local root = vim.g.cl_dir
-
-    if root then
-        print(root)
-        local rel = jump.fs.relpath(root, path) or path
-        path = rel
-    end
-
-    local text = ("%s:%d"):format(path, vim.fn.line("."))
-    vim.fn.setreg("+", text)
-end)
-
-vim.api.nvim_create_user_command("SetClDir", function()
-    if vim.b.netrw_curdir then
-        vim.g.cl_dir = vim.b.netrw_curdir
-        print("cl_dir = " .. vim.g.cl_dir)
-    else
-        print("Not in a netrw buffer")
-    end
-end, {})
-
-vim.treesitter.language.add("odin", {})
-
-vim.api.nvim_create_autocmd("FileType", {
-    pattern = "odin",
-    callback = function()
-        vim.treesitter.start()
-    end,
-})
-
-require("wakatime")
-
--- flash 
+---- flash 
 
 require("flash").setup()
 
 vim.keymap.set("n", "gw", function ()
-    flash = require("flash")
+    local flash = require("flash")
 
     ---@param opts flash.Format
     local function format(opts)
@@ -310,6 +246,91 @@ vim.keymap.set("n", "gw", function ()
     require("neoscroll").zz({ half_win_duration = 250 })
 end)
 
+--------------------------- MISCELLANEOUS CONFIG ---------------------------
+
+-- markdown rendering
+require("render-markdown").setup({});
+
+-- time tracking
+require("wakatime")
+
+vim.treesitter.language.add("odin", {})
+
+vim.api.nvim_create_autocmd("FileType", {
+    pattern = "odin",
+    callback = function()
+        vim.treesitter.start()
+    end,
+})
+
+--------------------------- THEME CONFIG ---------------------------
+
+-- vertical lines defining scopes
+require("ibl").setup({
+    scope = {
+        enabled = false,
+    }
+})
+
+--- colorschemes
+
+require("thorn").setup({
+    theme = nil, -- 'forest' or 'field' - defaults to vim.o.background if unset
+
+    transparent = true, -- transparent background
+    terminal = true, -- terminal colors
+
+    styles = {
+        keywords = { italic = true, bold = false },
+        comments = { italic = true, bold = false },
+        strings  = { italic = true, bold = false },
+
+        diagnostic = {
+            underline = true,
+
+            error = { highlight = true, },
+            hint  = { highlight = false, },
+            info  = { highlight = false, },
+            warn  = { highlight = false, },
+        },
+    },
+
+    on_highlights = function(hl, palette)
+        hl.IblIndent = {
+            fg = palette.bg_visual,
+        }
+
+        hl.IblScope = {
+            fg = palette.bg_visual,
+        }
+    end,
+})
+
+-- colorscheme
+require("catppuccin").setup({
+    flavour = "mocha",
+    transparent_background = true,
+    integrations = {
+        treesitter = true,
+    },
+});
+
+require("kanagawa").setup({
+    transparent = true,
+    colors = {
+        theme = {
+            all = {
+                ui = {
+                    bg_gutter = "none"
+                }
+            }
+        }
+    }
+})
+
+require("gruvbox").setup({
+    transparent_mode = true,
+})
 
 --- wallpaper theme updates
 
@@ -339,9 +360,8 @@ local function put_on_one_of_these(socks, pairing_socket)
             return sock
         end
     end
+    assert(false, "no success all socks used")
 end
-
-put_on_one_of_these(wallpaper_sock_drawer, socket)
 
 local function get_current_wallpaper_path()
     local file, err = io.open("/home/fadedbronze/.config/hypr/activewallpaper", "r")
@@ -416,6 +436,8 @@ local function update_wallpaper()
     vim.cmd.colorscheme(current_theme.theme_name)
 end
 
+put_on_one_of_these(wallpaper_sock_drawer, socket)
+
 socket:listen(128, function(err)
     assert(not err, err)
 
@@ -433,73 +455,14 @@ socket:listen(128, function(err)
         client:close()
 
         if data then
-            vim.schedule(function()
+            -- allow the file with the wallpaper to be updated
+            vim.defer_fn(function()
                 if data:match("wallpaper_changed") then
                     update_wallpaper()
                 end
-            end)
+            end, 50)
         end
     end)
 end)
-
---- colorschemes
-
-require("thorn").setup({
-    theme = nil, -- 'forest' or 'field' - defaults to vim.o.background if unset
-
-    transparent = true, -- transparent background
-    terminal = true, -- terminal colors
-
-    styles = {
-        keywords = { italic = true, bold = false },
-        comments = { italic = true, bold = false },
-        strings  = { italic = true, bold = false },
-
-        diagnostic = {
-            underline = true,
-
-            error = { highlight = true, },
-            hint  = { highlight = false, },
-            info  = { highlight = false, },
-            warn  = { highlight = false, },
-        },
-    },
-
-    on_highlights = function(hl, palette)
-        hl.IblIndent = {
-            fg = palette.bg_visual,
-        }
-
-        hl.IblScope = {
-            fg = palette.bg_visual,
-        }
-    end,
-})
-
--- colorscheme
-require("catppuccin").setup({
-    flavour = "mocha",
-    transparent_background = true,
-    integrations = {
-        treesitter = true,
-    },
-});
-
-require("kanagawa").setup({
-    transparent = true,
-    colors = {
-        theme = {
-            all = {
-                ui = {
-                    bg_gutter = "none"
-                }
-            }
-        }
-    }
-})
-
-require("gruvbox").setup({
-    transparent_mode = true,
-})
 
 update_wallpaper()

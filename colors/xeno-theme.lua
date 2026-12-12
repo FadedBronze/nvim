@@ -1,6 +1,6 @@
 require("xeno").setup({
   background = "#030303",
-  accent = "#ff7878",
+  accent = "#599ff0",
   properties = {
     contrast = 0.0,
     variation = 0.0,
@@ -12,11 +12,11 @@ require("xeno").setup({
     borders = true
   },
   highlights = {
-    syntax = {},
+    editor = {},
     plugins = {
       ["ibhagwan/fzf-lua"] = {}
     },
-    editor = {}
+    syntax = {}
   },
   integrations = {
     ghostty = {
