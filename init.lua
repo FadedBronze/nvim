@@ -1,13 +1,30 @@
--- colorscheme
-require("catppuccin").setup({
-    flavour = "mocha",
-    transparent_background = true,
-    integrations = {
-        treesitter = true,
+vim.pack.add({
+    { src = "https://github.com/tpope/vim-fugitive" },
+    { src = "https://github.com/catppuccin/nvim.git" },
+    { src = "https://github.com/nvim-treesitter/nvim-treesitter.git" },
+    { src = "https://github.com/rebelot/kanagawa.nvim.git" },
+    { src = "https://github.com/williamboman/mason.nvim" },
+    { src = "https://github.com/neovim/nvim-lspconfig" },
+    { src = "https://github.com/williamboman/mason-lspconfig.nvim" },
+    { src = "https://github.com/folke/lazydev.nvim" },
+    {
+        src = "https://github.com/Saghen/blink.cmp",
+        version = vim.version.range("*"),
     },
-});
-
-vim.cmd.colorscheme "catppuccin";
+    { src = "https://github.com/nvim-telescope/telescope.nvim" },
+    { src = "https://github.com/MeanderingProgrammer/render-markdown.nvim" },
+    { src = "https://github.com/supermaven-inc/supermaven-nvim.git" },
+    { src = "https://github.com/karb94/neoscroll.nvim.git" },
+    { src = "https://github.com/stevearc/aerial.nvim.git" },
+    { src = "https://github.com/nvim-lua/plenary.nvim.git" },
+    { src = "https://github.com/wakatime/vim-wakatime.git" },
+    { src = "https://github.com/saghen/blink.lib.git" },
+    { src = "https://github.com/folke/flash.nvim" },
+    { src = "https://github.com/ellisonleao/gruvbox.nvim" },
+    { src = "https://github.com/kyza-builds/xeno.nvim" },
+    { src = "https://github.com/jpwol/thorn.nvim" },
+    { src = 'https://github.com/lukas-reineke/indent-blankline.nvim' },
+})
 
 -- disable netrw banner
 vim.cmd.let "g:netrw_banner = 0";
@@ -31,10 +48,21 @@ vim.g.mapleader = " ";
 -- copy paste
 vim.keymap.set('n', '<leader>y', ':let @+ = @"<CR>', { noremap = true });
 
+local hooks = require "ibl.hooks"
+
+hooks.register(hooks.type.HIGHLIGHT_SETUP, function()
+    vim.api.nvim_set_hl(0, "IblScope", { fg = "#ffffff" })
+end)
+
+require("ibl").setup({
+    scope = {
+        enabled = false,
+    }
+})
+
 -- lsp
 require("mason").setup();
 require("mason-lspconfig").setup();
-
 
 vim.lsp.config('lua_ls', {
     settings = {
@@ -92,23 +120,23 @@ require("lazydev").setup{
 vim.api.nvim_set_keymap("n", "gd", "<cmd>lua vim.lsp.buf.definition()<CR>", { noremap = true, silent = true })
 
 -- glsl - hack but nessisary rn
---vim.api.nvim_create_autocmd({ "BufRead", "BufNewFile" }, {
---    pattern = { "*.frag", "*.glsl", "*.vert", "*.geom", "*.comp", "*.tese", "*.tesc" },
---    callback = function()
---        vim.cmd("set filetype=glsl")
---        vim.cmd("TSEnable highlight")
---    end,
---})
+vim.api.nvim_create_autocmd({ "BufRead", "BufNewFile" }, {
+    pattern = { "*.frag", "*.glsl", "*.vert", "*.geom", "*.comp", "*.tese", "*.tesc" },
+    callback = function()
+        vim.cmd("set filetype=glsl")
+        vim.cmd("TSEnable highlight")
+    end,
+})
 
 local blink = require("blink.cmp");
+
+blink.build()
+blink.setup()
 
 -- cmp
 blink.setup{
     fuzzy = {
-        implementation = 'prefer_rust',
-        prebuilt_binaries = {
-            --download = true,
-        },
+        implementation = "prefer_rust_with_warning",
     },
     sources = {
         default = { "lazydev", "lsp", "path", "snippets", "buffer" },
@@ -183,15 +211,6 @@ vim.keymap.set('n', 'H', "H:lua require('neoscroll').zz({ half_win_duration = 25
 vim.o.statusline = "%f:%{FugitiveHead()} %m %= %l:%c"
 
 
-require("ibl").setup({
-    scope = {
-        enabled = false,
-        show_end = false,
-        show_start = false,
-        show_exact_scope = false,
-    },
-})
-
 require("aerial").setup({
     -- optionally use on_attach to set keymaps when aerial has attached to a buffer
     on_attach = function(bufnr)
@@ -211,7 +230,7 @@ vim.keymap.set("n", "<leader>cl", function()
 
     if root then
         print(root)
-        local rel = vim.fs.relpath(root, path) or path
+        local rel = jump.fs.relpath(root, path) or path
         path = rel
     end
 
@@ -230,4 +249,257 @@ end, {})
 
 vim.treesitter.language.add("odin", {})
 
+vim.api.nvim_create_autocmd("FileType", {
+    pattern = "odin",
+    callback = function()
+        vim.treesitter.start()
+    end,
+})
+
 require("wakatime")
+
+-- flash 
+
+require("flash").setup()
+
+vim.keymap.set("n", "gw", function ()
+    flash = require("flash")
+
+    ---@param opts flash.Format
+    local function format(opts)
+      -- always show first and second label
+      return {
+        { opts.match.label1, "FlashMatch" },
+        { opts.match.label2, "FlashLabel" },
+      }
+    end
+
+    flash.jump({
+      search = { mode = "search" },
+      label = { after = false, before = { 0, 0 }, uppercase = false, format = format },
+      pattern = [[\<]],
+      action = function(match, state)
+        state:hide()
+        flash.jump({
+          search = { max_length = 0 },
+          highlight = { matches = false },
+          label = { format = format },
+          matcher = function(win)
+            -- limit matches to the current label
+            return vim.tbl_filter(function(m)
+              return m.label == match.label and m.win == win
+            end, state.results)
+          end,
+          labeler = function(matches)
+            for _, m in ipairs(matches) do
+              m.label = m.label2 -- use the second label
+            end
+          end,
+        })
+      end,
+      labeler = function(matches, state)
+        local labels = state:labels()
+        for m, match in ipairs(matches) do
+          match.label1 = labels[math.floor((m - 1) / #labels) + 1]
+          match.label2 = labels[(m - 1) % #labels + 1]
+          match.label = match.label1
+        end
+      end,
+    })
+
+    require("neoscroll").zz({ half_win_duration = 250 })
+end)
+
+
+--- wallpaper theme updates
+
+local socket = vim.uv.new_pipe(false)
+
+assert(socket ~= nil, "socket did not connect")
+
+local wallpaper_sock_drawer = {
+    "/tmp/wallpaper.sock",
+    "/tmp/wallpaper1.sock",
+    "/tmp/wallpaper2.sock",
+    "/tmp/wallpaper3.sock",
+    "/tmp/wallpaper4.sock",
+    "/tmp/wallpaper5.sock",
+    "/tmp/wallpaper6.sock",
+    "/tmp/wallpaper7.sock",
+    "/tmp/wallpaper8.sock",
+    "/tmp/wallpaper9.sock",
+}
+
+local function put_on_one_of_these(socks, pairing_socket)
+    for i = 1, #socks, 1 do
+        local sock = socks[i]
+        local success, _ = pairing_socket:bind(sock)
+
+        if success then
+            return sock
+        end
+    end
+end
+
+put_on_one_of_these(wallpaper_sock_drawer, socket)
+
+local function get_current_wallpaper_path()
+    local file, err = io.open("/home/fadedbronze/.config/hypr/activewallpaper", "r")
+    assert(not err, err)
+
+    if file then
+        --- @type string
+        local text = vim.trim(file:read("*a"))
+        file:close()
+
+        return text
+    end
+
+    assert(false, "couldn't get wallpaper path")
+end
+
+local function get_all_wallpaper_info()
+    local file, err3 = io.open("/home/fadedbronze/.config/hypr/wallpaperscheme.txt", "r")
+
+    assert(not err3, err3)
+
+    local info = {}
+
+    if file then
+        --- @type string
+        local text = file:read("*a")
+        file:close()
+
+        local lines = vim.split(text, "\n", { trimempty = true })
+
+        local i = 1
+        while i <= #lines do
+            local line = lines[i]
+
+            local linetext = vim.split(line, " ", { trimempty = true })
+            local wallpaper_path = linetext[1]
+            local theme_color = linetext[2]
+            local theme_name = "xeno-theme"
+
+            if #linetext >= 3 then
+                theme_name = linetext[3]
+            end
+
+            info[wallpaper_path] = {
+                wallpaper = wallpaper_path,
+                theme_color = theme_color,
+                theme_name = theme_name,
+            }
+
+            i=i+1
+        end
+    end
+
+    return info
+end
+
+local function update_wallpaper()
+    local current_wallpaper = get_current_wallpaper_path()
+    local wallpaper_info = get_all_wallpaper_info()
+    -- print(vim.inspect(wallpaper_info))
+    local current_theme = wallpaper_info[current_wallpaper]
+
+    if current_theme.theme_name == "xeno-theme" then
+        local xeno = require("xeno")
+
+        xeno.theme('xeno-theme', {
+            accent = current_theme.theme_color,
+            transparent = true,
+        })
+    end
+
+    vim.cmd.colorscheme(current_theme.theme_name)
+end
+
+socket:listen(128, function(err)
+    assert(not err, err)
+
+    ---@type uv.uv_pipe_t?
+    local client = vim.uv.new_pipe(false)
+
+    assert(client ~= nil, "client is nil")
+
+    socket:accept(client)
+
+    client:read_start(function(err2, data)
+        assert(not err2, err2)
+
+        client:read_stop()
+        client:close()
+
+        if data then
+            vim.schedule(function()
+                if data:match("wallpaper_changed") then
+                    update_wallpaper()
+                end
+            end)
+        end
+    end)
+end)
+
+--- colorschemes
+
+require("thorn").setup({
+    theme = nil, -- 'forest' or 'field' - defaults to vim.o.background if unset
+
+    transparent = true, -- transparent background
+    terminal = true, -- terminal colors
+
+    styles = {
+        keywords = { italic = true, bold = false },
+        comments = { italic = true, bold = false },
+        strings  = { italic = true, bold = false },
+
+        diagnostic = {
+            underline = true,
+
+            error = { highlight = true, },
+            hint  = { highlight = false, },
+            info  = { highlight = false, },
+            warn  = { highlight = false, },
+        },
+    },
+
+    on_highlights = function(hl, palette)
+        hl.IblIndent = {
+            fg = palette.bg_visual,
+        }
+
+        hl.IblScope = {
+            fg = palette.bg_visual,
+        }
+    end,
+})
+
+-- colorscheme
+require("catppuccin").setup({
+    flavour = "mocha",
+    transparent_background = true,
+    integrations = {
+        treesitter = true,
+    },
+});
+
+require("kanagawa").setup({
+    transparent = true,
+    colors = {
+        theme = {
+            all = {
+                ui = {
+                    bg_gutter = "none"
+                }
+            }
+        }
+    }
+})
+
+require("gruvbox").setup({
+    transparent_mode = true,
+})
+
+update_wallpaper()
